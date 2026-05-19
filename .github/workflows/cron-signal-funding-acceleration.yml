@@ -1,0 +1,34 @@
+name: cron-signal-funding-acceleration
+
+# Funding-rate acceleration signal. Cadence */15 matches vercel.json.
+
+on:
+  # Schedule paused 2026-05-19 — Vercel deploy is closed down. Re-enable
+  # when the deploy is revived (requires GH secrets VERCEL_DEPLOY_URL +
+  # CRON_SECRET to be populated, otherwise this curls https:/// and fails).
+  # schedule:
+  #   - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: cron-signal-funding-acceleration
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Curl Vercel /api/signals/funding-acceleration
+        env:
+          VERCEL_URL: ${{ secrets.VERCEL_DEPLOY_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          http_code=$(curl -sS -o /tmp/resp.json -w "%{http_code}" \
+            -X GET "${VERCEL_URL}/api/signals/funding-acceleration" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            --max-time 120)
+          echo "HTTP ${http_code}"
+          head -c 1000 /tmp/resp.json || true
+          echo
+          case "${http_code}" in 200) exit 0 ;; *) exit 1 ;; esac
